@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>20张牌两局记牌器</title>
+  <title>20张牌两局记牌器（1~9+红中·三公式注码）</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -17,57 +17,152 @@
       --border: #334155;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+    .wrap { max-width: 780px; margin: 0 auto; display: grid; gap: 12px; }
     .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
-    h1 { margin: 0 0 6px; font-size: 20px; }
-    .sub { color: var(--muted); font-size: 13px; margin: 0; }
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+    h1 { margin: 0 0 6px; font-size: 19px; }
+    .sub { color: var(--muted); font-size: 13px; margin: 0; line-height: 1.45; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
     .stat { background: #0b1220; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
     .stat .k { color: var(--muted); font-size: 12px; }
-    .stat .v { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    .stat .v { font-size: 19px; font-weight: 700; margin-top: 4px; }
     .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
     .tile {
       background: #0b1220; border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px 8px; text-align: center; cursor: pointer; user-select: none;
+      padding: 12px 6px; text-align: center; cursor: pointer; user-select: none;
     }
     .tile.m-done { border-color: var(--bad); background: rgba(239, 68, 68, 0.14); }
     .tile.one-left { border-color: var(--warn); background: rgba(245, 158, 11, 0.12); }
-    .num { font-size: 18px; font-weight: 700; }
+    .num { font-size: 20px; font-weight: 700; }
+    .num.zhong { color: #f87171; }
     .cnt { font-size: 12px; color: var(--muted); margin-top: 4px; }
     .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
-    button, input {
+    button, input, select {
       background: #0b1220; color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 8px 12px; font-size: 14px;
+      border-radius: 8px; padding: 9px 12px; font-size: 14px;
     }
     button { cursor: pointer; }
     button.primary { background: var(--accent); color: #06121f; border: none; font-weight: 700; }
+    button.active { background: var(--accent); color: #06121f; border-color: var(--accent); font-weight: 700; }
+    button.win-btn { background: var(--ok); color: #06121f; border: none; font-weight: 700; }
+    button.lose-btn { background: var(--bad); color: #fff; border: none; font-weight: 700; }
     .badge { padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
     .ok { background: rgba(34,197,94,.2); color: #86efac; }
     .warn { background: rgba(245,158,11,.2); color: #fcd34d; }
     .bad { background: rgba(239,68,68,.2); color: #fca5a5; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; font-size: 14px; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .compare-box { background: #0b1220; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .compare-box.win { border-color: var(--ok); background: rgba(34, 197, 94, 0.08); }
+    .compare-title { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+    .compare-val { font-size: 20px; font-weight: 700; }
+    .compare-sub { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+    .doors, .modes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+    .field { background: #0b1220; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .field input { width: 100%; }
+    .plan-box { background: #0b1220; border: 1px solid var(--accent); border-radius: 10px; padding: 12px; margin-top: 10px; }
+    .plan-big { font-size: 22px; font-weight: 700; color: var(--accent); }
+    .log { margin-top: 10px; max-height: 150px; overflow-y: auto; font-size: 12px; color: var(--muted); background: #0b1220; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .log-item { padding: 4px 0; border-bottom: 1px solid #1e293b; }
+    .log-item:last-child { border-bottom: none; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="panel">
-      <h1>20 张牌两局记牌器</h1>
-      <p class="sub">点选第一局已出的牌（每张最多 2 张，建议记满 8 张）。自动计算 m、剩余对子 k、单手出对子概率与庄家参考期望。</p>
+      <h1>20 张牌两局记牌器（1~9 + 红中·三公式注码）</h1>
+      <p class="sub">规则：1~9 各 2 张 + 红中 2 张。对红中最大（大过对九）；红中配单张当 0 点算。新增闲家三公式注码引擎：达朗贝尔、半凯利、斐波那契，并受单局资金上限百分比约束。</p>
     </div>
 
     <div class="panel stats">
       <div class="stat"><div class="k">第一局已出</div><div class="v" id="usedTotal">0 / 8</div></div>
-      <div class="stat"><div class="k">出完两张的数字 m</div><div class="v" id="mVal">0</div></div>
+      <div class="stat"><div class="k">出完两张的牌种 m</div><div class="v" id="mVal">0</div></div>
       <div class="stat"><div class="k">剩 12 张完整对子 k</div><div class="v" id="kVal">2</div></div>
       <div class="stat"><div class="k">单手出对子概率</div><div class="v" id="pairProb">3.03%</div></div>
-      <div class="stat"><div class="k">庄家参考期望</div><div class="v" id="evVal">+7.56%</div></div>
+      <div class="stat"><div class="k">庄家参考期望 (EV)</div><div class="v" id="evVal">+7.56%</div></div>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong>闲家公式下注引擎（支持同压 / 三门）</strong>
+        <span id="formulaBadge" class="badge warn">模式：半凯利</span>
+      </div>
+
+      <div class="modes" style="margin-top:10px;">
+        <button class="mode-btn" id="m_dal" onclick="setFormula('dalembert')">1. 达朗贝尔公式</button>
+        <button class="mode-btn active" id="m_kelly" onclick="setFormula('half_kelly')">2. 半凯利公式</button>
+        <button class="mode-btn" id="m_fib" onclick="setFormula('fibonacci')">3. 斐波那契公式</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>当前总资金 (Bankroll)</label>
+          <input id="bankroll" type="number" min="10" value="1000" oninput="render()" />
+        </div>
+        <div class="field">
+          <label>资金上限百分比 (%)</label>
+          <input id="capPct" type="number" min="1" max="100" value="15" oninput="render()" />
+        </div>
+        <div class="field">
+          <label>基础单位 (Unit)</label>
+          <input id="baseUnit" type="number" min="1" value="20" oninput="render()" />
+        </div>
+        <div class="field">
+          <label>闲家同压门数</label>
+          <div class="doors">
+            <button class="door-btn" onclick="setDoors(1)" id="d1">1</button>
+            <button class="door-btn" onclick="setDoors(2)" id="d2">2</button>
+            <button class="door-btn active" onclick="setDoors(3)" id="d3">3</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="plan-box">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;">
+          <div>
+            <div class="sub" id="formulaRuleText">公式说明</div>
+            <div class="plan-big" id="suggestedTotalBet">建议总注：--</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="sub" id="perDoorBet">单门同压：--</div>
+            <div class="sub" id="capStatus">上限保护：--</div>
+          </div>
+        </div>
+        <div class="btns" style="margin-top:10px;">
+          <button class="win-btn" onclick="recordRound(true)">本局闲家赢（结算）</button>
+          <button class="lose-btn" onclick="recordRound(false)">本局闲家输（结算）</button>
+          <button onclick="resetSequence()">重置公式阶梯</button>
+        </div>
+      </div>
+
+      <div class="log" id="logBox"><div class="log-item">尚未结算任何手数。点击“赢/输”可测试达朗贝尔与斐波那契的阶梯变化。</div></div>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong>庄家 vs 闲家（可同压 1~3 门）对比</strong>
+        <span id="winnerBadge" class="badge ok">当前结论：坐庄更好</span>
+      </div>
+      <div class="compare-grid">
+        <div class="compare-box win" id="bankerBox">
+          <div class="compare-title">坐庄预期（通吃 / 接 <span id="bDoors">3</span> 门）</div>
+          <div class="compare-val" id="bankerEvPct">+7.56%</div>
+          <div class="compare-sub" id="bankerDesc">接 3 门总注 --<br/>单局预期盈亏：--</div>
+        </div>
+        <div class="compare-box" id="playerBox">
+          <div class="compare-title">闲家预期（同压 <span id="pDoors">3</span> 门）</div>
+          <div class="compare-val" id="playerEvPct">-7.56%</div>
+          <div class="compare-sub" id="playerDesc">压 3 门总注 --<br/>单局预期盈亏：--</div>
+        </div>
+      </div>
     </div>
 
     <div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <strong>牌面计数（点击 +1，满 2 张再点归 0）</strong>
-        <span id="adviceBadge" class="badge ok">建议：满仓/正常坐庄</span>
+        <span id="adviceBadge" class="badge ok">建议：偏散，可按正常上限坐庄</span>
       </div>
       <div class="grid" id="grid"></div>
       <div class="btns">
@@ -81,29 +176,51 @@
     <div class="panel">
       <strong>剩牌凑点数速查（12 张中任取 2 张，分母 66）</strong>
       <div class="row">
-        <label>牌面标签：
-          <select id="mode" onchange="render()">
-            <option value="1to10">1 ~ 10（凑 9 或 19）</option>
-            <option value="0to9">0 ~ 9（凑 9 或 19）</option>
-          </select>
-        </label>
+        <span class="sub">红中计 0 点，双牌最大 18（9+9）</span>
         <label>目标和：
-          <input id="targetSum" type="number" value="9" style="width:76px;" oninput="render()" />
+          <input id="targetSum" type="number" min="0" max="18" value="9" style="width:76px;" oninput="render()" />
         </label>
-        <span id="sumResult" class="sub"></span>
+        <span id="sumResult" class="sub" style="color:#f8fafc;font-weight:600;"></span>
       </div>
     </div>
   </div>
 
   <script>
-    const EV_MAP = { 0: "+7.56%", 1: "+5.26%", 2: "+3.16%", 3: "+1.27%", 4: "-0.32%" };
-    let used = Array(10).fill(0); // 索引 0..9 代表 10 个数字
+    const EV_NUM = { 0: 0.0756, 1: 0.0526, 2: 0.0316, 3: 0.0127, 4: -0.0032 };
+    const LABELS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "中"];
+    const VALUES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
+    const FIB = [1, 1, 2, 3, 5, 8, 13, 21, 34, 55];
 
-    function getLabels() {
-      const mode = document.getElementById("mode").value;
-      return mode === "0to9"
-        ? [0,1,2,3,4,5,6,7,8,9]
-        : [1,2,3,4,5,6,7,8,9,10];
+    let used = Array(10).fill(0);
+    let doors = 3;
+    let formula = "half_kelly";
+    let dalLevel = 1; // 达朗贝尔单位倍数
+    let fibIdx = 0;   // 斐波那契索引
+    let logs = [];
+    let lastSuggestedTotal = 0;
+
+    function setFormula(f) {
+      formula = f;
+      ["dalembert", "half_kelly", "fibonacci"].forEach(k => {
+        const idMap = { dalembert: "m_dal", half_kelly: "m_kelly", fibonacci: "m_fib" };
+        document.getElementById(idMap[k]).className = "mode-btn" + (k === f ? " active" : "");
+      });
+      render();
+    }
+
+    function setDoors(n) {
+      doors = n;
+      [1, 2, 3].forEach(i => {
+        document.getElementById("d" + i).className = "door-btn" + (i === n ? " active" : "");
+      });
+      render();
+    }
+
+    function resetSequence() {
+      dalLevel = 1;
+      fibIdx = 0;
+      logs.unshift("已重置达朗贝尔与斐波那契阶梯。");
+      render();
     }
 
     function toggleCard(i) {
@@ -127,15 +244,14 @@
       render();
     }
 
-    function calcSumCombos(labels, target) {
-      // 剩余牌池：每个数字剩 (2 - used[i]) 张
+    function calcSumCombos(target) {
       const rem = used.map(u => 2 - u);
       let hits = 0;
       for (let a = 0; a < 10; a++) {
         if (rem[a] <= 0) continue;
         for (let b = a; b < 10; b++) {
           if (rem[b] <= 0) continue;
-          if (labels[a] + labels[b] === target) {
+          if (VALUES[a] + VALUES[b] === target) {
             if (a === b) {
               if (rem[a] >= 2) hits += 1;
             } else {
@@ -147,19 +263,124 @@
       return hits;
     }
 
+    function computeFormulaBet(bankroll, capPct, baseUnit, playerEv) {
+      const maxCap = bankroll * (capPct / 100);
+      let rawBet = baseUnit * doors;
+      let ruleText = "";
+      let badgeText = "";
+
+      if (formula === "dalembert") {
+        rawBet = dalLevel * baseUnit * doors;
+        ruleText = `达朗贝尔：输 +1 档、赢 -1 档（当前第 ${dalLevel} 档，基础 ${baseUnit}×${doors}门）`;
+        badgeText = "模式：达朗贝尔";
+      } else if (formula === "fibonacci") {
+        const mult = FIB[Math.min(fibIdx, FIB.length - 1)];
+        rawBet = mult * baseUnit * doors;
+        ruleText = `斐波那契：输进一位、赢退两位（当前序列 ${mult}×，基础 ${baseUnit}×${doors}门）`;
+        badgeText = "模式：斐波那契";
+      } else {
+        // 半凯利：f* = playerEv (1:1 赔率下 f* = p - q = EV)，半凯利取 0.5 * f*
+        // 若当前 EV <= 0，按风控建议仅保留最小试探单位（或上限内的 0.5*baseUnit）
+        const kellyFrac = Math.max(0, playerEv * 0.5);
+        rawBet = kellyFrac > 0 ? bankroll * kellyFrac : baseUnit * 0.5 * doors;
+        ruleText = `半凯利：0.5 × (p−q) = ${(kellyFrac * 100).toFixed(2)}% 资金（EV≤0 时仅给试探位）`;
+        badgeText = "模式：半凯利";
+      }
+
+      const capped = rawBet > maxCap;
+      const finalTotal = Math.max(0, Math.min(rawBet, maxCap));
+      const perDoor = finalTotal / doors;
+
+      return { finalTotal, perDoor, maxCap, capped, ruleText, badgeText };
+    }
+
+    function recordRound(playerWon) {
+      const bankrollInput = document.getElementById("bankroll");
+      const bankroll = Math.max(0, Number(bankrollInput.value) || 0);
+      const bet = lastSuggestedTotal;
+      if (bet <= 0 || bankroll <= 0) return;
+
+      const delta = playerWon ? bet : -bet;
+      const nextBankroll = Math.max(0, bankroll + delta);
+      bankrollInput.value = nextBankroll.toFixed(2);
+
+      if (playerWon) {
+        dalLevel = Math.max(1, dalLevel - 1);
+        fibIdx = Math.max(0, fibIdx - 2);
+      } else {
+        dalLevel = dalLevel + 1;
+        fibIdx = Math.min(FIB.length - 1, fibIdx + 1);
+      }
+
+      logs.unshift(
+        `${playerWon ? "赢" : "输"} ${bet.toFixed(1)}（${doors}门同压）→ 资金 ${nextBankroll.toFixed(1)} | 达朗贝尔档=${dalLevel}，斐波那契=${FIB[fibIdx]}×`
+      );
+      if (logs.length > 25) logs.pop();
+      render();
+    }
+
     function render() {
-      const labels = getLabels();
       const totalUsed = used.reduce((a, b) => a + b, 0);
       const m = used.filter(u => u === 2).length;
       const k = m + 2;
       const pairProb = ((k / 66) * 100).toFixed(2) + "%";
-      const ev = EV_MAP[Math.min(4, m)] ?? "需核对";
+      const bankerEv = EV_NUM[Math.min(4, m)];
+      const playerEv = -bankerEv;
+
+      const fmtPct = v => (v >= 0 ? "+" : "") + (v * 100).toFixed(2) + "%";
+      const fmtVal = v => (v >= 0 ? "+" : "") + v.toFixed(2);
 
       document.getElementById("usedTotal").textContent = `${totalUsed} / 8`;
       document.getElementById("mVal").textContent = m;
       document.getElementById("kVal").textContent = k;
       document.getElementById("pairProb").textContent = pairProb;
-      document.getElementById("evVal").textContent = ev;
+      document.getElementById("evVal").textContent = fmtPct(bankerEv);
+
+      const bankroll = Math.max(0, Number(document.getElementById("bankroll").value) || 0);
+      const capPct = Math.min(100, Math.max(1, Number(document.getElementById("capPct").value) || 15));
+      const baseUnit = Math.max(1, Number(document.getElementById("baseUnit").value) || 20);
+
+      const plan = computeFormulaBet(bankroll, capPct, baseUnit, playerEv);
+      lastSuggestedTotal = plan.finalTotal;
+
+      document.getElementById("formulaBadge").textContent = plan.badgeText;
+      document.getElementById("formulaRuleText").textContent = plan.ruleText;
+      document.getElementById("suggestedTotalBet").textContent = `建议总注：${plan.finalTotal.toFixed(1)}`;
+      document.getElementById("perDoorBet").textContent = `单门同压：${plan.perDoor.toFixed(1)}（${doors} 门）`;
+      document.getElementById("capStatus").textContent = plan.capped
+        ? `已触发上限封顶（上限 ${plan.maxCap.toFixed(1)}）`
+        : `上限 ${plan.maxCap.toFixed(1)}（${capPct}%）内`;
+
+      document.getElementById("logBox").innerHTML = logs.length
+        ? logs.map(x => `<div class="log-item">${x}</div>`).join("")
+        : `<div class="log-item">尚未结算任何手数。点击“赢/输”可测试达朗贝尔与斐波那契的阶梯变化。</div>`;
+
+      // 庄闲对比
+      const totalRisk = plan.finalTotal > 0 ? plan.finalTotal : baseUnit * doors;
+      const bMoney = totalRisk * bankerEv;
+      const pMoney = totalRisk * playerEv;
+
+      document.getElementById("bDoors").textContent = doors;
+      document.getElementById("pDoors").textContent = doors;
+      document.getElementById("bankerEvPct").textContent = fmtPct(bankerEv);
+      document.getElementById("playerEvPct").textContent = fmtPct(playerEv);
+      document.getElementById("bankerDesc").innerHTML = `接 ${doors} 门总注 ${totalRisk.toFixed(1)}<br/>单局预期盈亏：<strong>${fmtVal(bMoney)}</strong>`;
+      document.getElementById("playerDesc").innerHTML = `压 ${doors} 门总注 ${totalRisk.toFixed(1)}<br/>单局预期盈亏：<strong>${fmtVal(pMoney)}</strong>`;
+
+      const bBox = document.getElementById("bankerBox");
+      const pBox = document.getElementById("playerBox");
+      const wBadge = document.getElementById("winnerBadge");
+      if (bankerEv >= 0) {
+        bBox.className = "compare-box win";
+        pBox.className = "compare-box";
+        wBadge.textContent = "当前结论：坐庄更好";
+        wBadge.className = "badge ok";
+      } else {
+        bBox.className = "compare-box";
+        pBox.className = "compare-box win";
+        wBadge.textContent = "当前结论：做闲更好";
+        wBadge.className = "badge warn";
+      }
 
       const badge = document.getElementById("adviceBadge");
       if (m <= 1) {
@@ -169,7 +390,7 @@
         badge.textContent = "建议：中性，常规仓位";
         badge.className = "badge warn";
       } else {
-        badge.textContent = "建议：偏聚，缩注或避开坐庄";
+        badge.textContent = "建议：偏聚，缩注或考虑做闲";
         badge.className = "badge bad";
       }
 
@@ -180,12 +401,13 @@
         const div = document.createElement("div");
         div.className = "tile" + (u === 2 ? " m-done" : left === 1 ? " one-left" : "");
         div.onclick = () => toggleCard(i);
-        div.innerHTML = `<div class="num">${labels[i]}</div><div class="cnt">已出 ${u} · 剩 ${left}</div>`;
+        const zhongClass = i === 9 ? " zhong" : "";
+        div.innerHTML = `<div class="num${zhongClass}">${LABELS[i]}</div><div class="cnt">已出 ${u} · 剩 ${left}</div>`;
         grid.appendChild(div);
       });
 
       const target = Number(document.getElementById("targetSum").value);
-      const hits = calcSumCombos(labels, target);
+      const hits = calcSumCombos(target);
       const pct = ((hits / 66) * 100).toFixed(2);
       document.getElementById("sumResult").textContent =
         `和为 ${target} 的组合：${hits} / 66（${pct}%）`;
