@@ -1,1 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>20张牌两局记牌器</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --muted: #94a3b8;
+      --text: #f8fafc;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    h1 { margin: 0 0 6px; font-size: 20px; }
+    .sub { color: var(--muted); font-size: 13px; margin: 0; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+    .stat { background: #0b1220; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .stat .k { color: var(--muted); font-size: 12px; }
+    .stat .v { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
+    .tile {
+      background: #0b1220; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 8px; text-align: center; cursor: pointer; user-select: none;
+    }
+    .tile.m-done { border-color: var(--bad); background: rgba(239, 68, 68, 0.14); }
+    .tile.one-left { border-color: var(--warn); background: rgba(245, 158, 11, 0.12); }
+    .num { font-size: 18px; font-weight: 700; }
+    .cnt { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+    button, input {
+      background: #0b1220; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 14px;
+    }
+    button { cursor: pointer; }
+    button.primary { background: var(--accent); color: #06121f; border: none; font-weight: 700; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+    .ok { background: rgba(34,197,94,.2); color: #86efac; }
+    .warn { background: rgba(245,158,11,.2); color: #fcd34d; }
+    .bad { background: rgba(239,68,68,.2); color: #fca5a5; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="panel">
+      <h1>20 张牌两局记牌器</h1>
+      <p class="sub">点选第一局已出的牌（每张最多 2 张，建议记满 8 张）。自动计算 m、剩余对子 k、单手出对子概率与庄家参考期望。</p>
+    </div>
 
+    <div class="panel stats">
+      <div class="stat"><div class="k">第一局已出</div><div class="v" id="usedTotal">0 / 8</div></div>
+      <div class="stat"><div class="k">出完两张的数字 m</div><div class="v" id="mVal">0</div></div>
+      <div class="stat"><div class="k">剩 12 张完整对子 k</div><div class="v" id="kVal">2</div></div>
+      <div class="stat"><div class="k">单手出对子概率</div><div class="v" id="pairProb">3.03%</div></div>
+      <div class="stat"><div class="k">庄家参考期望</div><div class="v" id="evVal">+7.56%</div></div>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong>牌面计数（点击 +1，满 2 张再点归 0）</strong>
+        <span id="adviceBadge" class="badge ok">建议：满仓/正常坐庄</span>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="btns">
+        <button class="primary" onclick="resetAll()">清空重开</button>
+        <button onclick="preset(0)">模拟 m=0</button>
+        <button onclick="preset(2)">模拟 m=2</button>
+        <button onclick="preset(4)">模拟 m=4</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <strong>剩牌凑点数速查（12 张中任取 2 张，分母 66）</strong>
+      <div class="row">
+        <label>牌面标签：
+          <select id="mode" onchange="render()">
+            <option value="1to10">1 ~ 10（凑 9 或 19）</option>
+            <option value="0to9">0 ~ 9（凑 9 或 19）</option>
+          </select>
+        </label>
+        <label>目标和：
+          <input id="targetSum" type="number" value="9" style="width:76px;" oninput="render()" />
+        </label>
+        <span id="sumResult" class="sub"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const EV_MAP = { 0: "+7.56%", 1: "+5.26%", 2: "+3.16%", 3: "+1.27%", 4: "-0.32%" };
+    let used = Array(10).fill(0); // 索引 0..9 代表 10 个数字
+
+    function getLabels() {
+      const mode = document.getElementById("mode").value;
+      return mode === "0to9"
+        ? [0,1,2,3,4,5,6,7,8,9]
+        : [1,2,3,4,5,6,7,8,9,10];
+    }
+
+    function toggleCard(i) {
+      used[i] = (used[i] + 1) % 3;
+      render();
+    }
+
+    function resetAll() {
+      used = Array(10).fill(0);
+      render();
+    }
+
+    function preset(mTarget) {
+      used = Array(10).fill(0);
+      for (let i = 0; i < mTarget; i++) used[i] = 2;
+      let rem = 8 - mTarget * 2;
+      for (let i = mTarget; i < 10 && rem > 0; i++) {
+        used[i] = 1;
+        rem--;
+      }
+      render();
+    }
+
+    function calcSumCombos(labels, target) {
+      // 剩余牌池：每个数字剩 (2 - used[i]) 张
+      const rem = used.map(u => 2 - u);
+      let hits = 0;
+      for (let a = 0; a < 10; a++) {
+        if (rem[a] <= 0) continue;
+        for (let b = a; b < 10; b++) {
+          if (rem[b] <= 0) continue;
+          if (labels[a] + labels[b] === target) {
+            if (a === b) {
+              if (rem[a] >= 2) hits += 1;
+            } else {
+              hits += rem[a] * rem[b];
+            }
+          }
+        }
+      }
+      return hits;
+    }
+
+    function render() {
+      const labels = getLabels();
+      const totalUsed = used.reduce((a, b) => a + b, 0);
+      const m = used.filter(u => u === 2).length;
+      const k = m + 2;
+      const pairProb = ((k / 66) * 100).toFixed(2) + "%";
+      const ev = EV_MAP[Math.min(4, m)] ?? "需核对";
+
+      document.getElementById("usedTotal").textContent = `${totalUsed} / 8`;
+      document.getElementById("mVal").textContent = m;
+      document.getElementById("kVal").textContent = k;
+      document.getElementById("pairProb").textContent = pairProb;
+      document.getElementById("evVal").textContent = ev;
+
+      const badge = document.getElementById("adviceBadge");
+      if (m <= 1) {
+        badge.textContent = "建议：偏散，可按正常上限坐庄";
+        badge.className = "badge ok";
+      } else if (m === 2) {
+        badge.textContent = "建议：中性，常规仓位";
+        badge.className = "badge warn";
+      } else {
+        badge.textContent = "建议：偏聚，缩注或避开坐庄";
+        badge.className = "badge bad";
+      }
+
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+      used.forEach((u, i) => {
+        const left = 2 - u;
+        const div = document.createElement("div");
+        div.className = "tile" + (u === 2 ? " m-done" : left === 1 ? " one-left" : "");
+        div.onclick = () => toggleCard(i);
+        div.innerHTML = `<div class="num">${labels[i]}</div><div class="cnt">已出 ${u} · 剩 ${left}</div>`;
+        grid.appendChild(div);
+      });
+
+      const target = Number(document.getElementById("targetSum").value);
+      const hits = calcSumCombos(labels, target);
+      const pct = ((hits / 66) * 100).toFixed(2);
+      document.getElementById("sumResult").textContent =
+        `和为 ${target} 的组合：${hits} / 66（${pct}%）`;
+    }
+
+    render();
+  </script>
+</body>
+</html>
